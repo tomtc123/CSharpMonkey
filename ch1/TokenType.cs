@@ -1,0 +1,38 @@
+namespace ch1;
+
+public enum TokenType
+{
+    Illegal,
+    Eof,
+
+    Identifier,
+    Number,
+
+    Assign, // =
+    Plus, // +
+    Minus, // -
+    Bang, // !
+    Star, // *
+    Slash, // /
+
+    Less, // <
+    Greater, // >
+    Equal, // =
+    NotEqual, // !=
+
+    Comma, // ,
+    Semicolon, // ;
+
+    LeftParen, // (
+    RightParen, // )
+    LeftBrace, // {
+    RightBrace, // }
+
+    Function, // fn
+    Let, // let
+    True,
+    False,
+    If,
+    Else,
+    Return,
+}
