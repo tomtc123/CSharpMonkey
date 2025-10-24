@@ -1,4 +1,4 @@
-namespace ch1;
+namespace Monkey;
 
 public class Token
 {

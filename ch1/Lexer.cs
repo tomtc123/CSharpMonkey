@@ -1,10 +1,9 @@
 using System.Text;
 
-namespace ch1;
+namespace Monkey;
 
 public class Lexer
 {
-    public static readonly Version Version = new Version(0, 0, 2);
     private readonly string _source;
     private int _position;
     private int _line;

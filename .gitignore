@@ -5,3 +5,5 @@ riderModule.iml
 /_ReSharper.Caches/
 /TestResults
 /.idea
+/dotnet-install.ps1
+/.vs

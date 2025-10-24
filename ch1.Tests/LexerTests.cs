@@ -1,4 +1,4 @@
-namespace ch1;
+namespace Monkey;
 
 [TestClass]
 public class LexerTests
