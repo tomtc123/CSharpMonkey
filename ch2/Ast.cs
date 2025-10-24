@@ -1,0 +1,64 @@
+﻿using System.Text;
+
+namespace Monkey;
+
+public interface INode
+{
+    string TokenLiteral();
+}
+
+public interface IStatement : INode
+{
+}
+
+public interface IExpression : INode
+{
+}
+
+// Expressions
+public class Identifier : IExpression
+{
+    public Token Token { get; set; }
+    public string Value { get; set; }
+
+    public string TokenLiteral()
+    {
+        throw new NotImplementedException();
+    }
+}
+
+public class Ast : INode
+{
+    public List<IStatement> Statements { get; set; } = new();
+
+    public string TokenLiteral()
+    {
+        if (Statements.Count > 0)
+            return Statements[0].TokenLiteral();
+        return string.Empty;
+    }
+
+    public override string ToString()
+    {
+        var sb = new StringBuilder();
+        foreach (var statement in Statements)
+        {
+            sb.Append(statement);
+        }
+
+        return sb.ToString();
+    }
+}
+
+// Statements
+public class LetStatement : IStatement
+{
+    public Token Token { get; set; }
+    public Identifier Name { get; set; }
+    public IExpression Value { get; set; }
+
+    public string TokenLiteral()
+    {
+        throw new NotImplementedException();
+    }
+}
