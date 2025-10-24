@@ -1,7 +1,7 @@
 # 环境
-需要安装.NET SDK 8.0.0,如果已安装可跳过这步
-安装步骤如下:
-打开管理员权限的PowerShell,执行代码
+1. 安装.NET SDK 8.0.+
+以管理员权限运行PowerShell,执行代码
 ```
 ./install-sdk.ps1
 ```
+2. 用Visual Studio 2022/Rider打开Monkey.sln
