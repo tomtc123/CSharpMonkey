@@ -7,3 +7,4 @@ riderModule.iml
 /.idea
 /dotnet-install.ps1
 /.vs
+/*.user

@@ -73,7 +73,7 @@ public class Parser
         return ast;
     }
 
-    private IStatement ParseStatement()
+    private IStatement? ParseStatement()
     {
         switch (_curToken.Type)
         {
@@ -84,15 +84,14 @@ public class Parser
         }
     }
 
-    private LetStatement ParseLetStatement()
+    private LetStatement? ParseLetStatement()
     {
+        var stmt = new LetStatement() { Token = _curToken };
         if (!ExpectPeek(TokenType.Identifier))
             return null;
-        var stmt = new LetStatement
-        {
-            Token = _curToken,
-            Name = new Identifier() { Token = _curToken, Value = _curToken.Literal }
-        };
+
+        stmt.Name = new Identifier() { Token = _curToken, Value = _curToken.Literal };
+
         if (!ExpectPeek(TokenType.Assign))
             return null;
         NextToken();
@@ -102,12 +101,12 @@ public class Parser
         return stmt;
     }
 
-    private IExpression ParseExpression()
+    private IExpression? ParseExpression()
     {
         return null;
     }
 
-    private ExpressionStatement ParseExpressionStatement()
+    private ExpressionStatement? ParseExpressionStatement()
     {
         return null;
     }
