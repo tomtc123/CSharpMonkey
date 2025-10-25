@@ -58,9 +58,12 @@ public class LetStatement : IStatement
 
 public class ReturnStatement : IStatement
 {
+    public Token? Token { get; set; }
+    public IExpression ReturnValue { get; set; }
+
     public string TokenLiteral()
     {
-        throw new NotImplementedException();
+        return Token == null ? string.Empty : Token.Literal;
     }
 }
 

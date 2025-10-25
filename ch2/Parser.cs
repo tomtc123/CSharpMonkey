@@ -79,6 +79,8 @@ public class Parser
         {
             case TokenType.Let:
                 return ParseLetStatement();
+            case TokenType.Return:
+                return ParseReturnStatement();
             default:
                 return ParseExpressionStatement();
         }
@@ -98,6 +100,19 @@ public class Parser
         stmt.Value = ParseExpression();
         if (PeekTokenIs(TokenType.Semicolon))
             NextToken();
+        return stmt;
+    }
+
+    private ReturnStatement? ParseReturnStatement()
+    {
+        var stmt = new ReturnStatement() { Token = _curToken };
+        NextToken();
+        //TODO
+        while (!CurTokenIs(TokenType.Semicolon))
+        {
+            NextToken();
+        }
+
         return stmt;
     }
 
