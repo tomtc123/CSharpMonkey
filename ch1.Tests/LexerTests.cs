@@ -24,7 +24,7 @@ public class LexerTests
         {
             var token = lexer.NextToken();
             Assert.AreEqual(test.Type, token.Type);
-            Assert.AreEqual(test.Value, token.Value);
+            Assert.AreEqual(test.Literal, token.Literal);
             Assert.AreEqual(test.Line, token.Line);
             Assert.AreEqual(test.Column, token.Column);
         }

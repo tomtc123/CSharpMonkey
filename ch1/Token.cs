@@ -3,7 +3,7 @@ namespace Monkey;
 public class Token
 {
     public TokenType Type { get; set; }
-    public string Value { get; set; }
+    public string Literal { get; set; }
     public int Line { get; set; }
     public int Column { get; set; }
 
@@ -23,16 +23,16 @@ public class Token
         return Keywords.GetValueOrDefault(ident, TokenType.Identifier);
     }
 
-    public Token(TokenType type, string value, int line, int column)
+    public Token(TokenType type, string literal, int line, int column)
     {
         Type = type;
-        Value = value;
+        Literal = literal;
         Line = line;
         Column = column;
     }
     
     public override string ToString()
     {
-        return $"Token({Type}, '{Value}', {Line}:{Column})";
+        return $"Token({Type}, '{Literal}', {Line}:{Column})";
     }
 }

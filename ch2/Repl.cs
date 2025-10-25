@@ -4,6 +4,20 @@ public class Repl
 {
     private const string Prompt = "<< ";
 
+    private const string MonkeyFace = """"""""
+                                                 __,__
+                                        .--.  .-"     "-.  .--.
+                                       / .. \/  .-. .-.  \/ .. \
+                                      | |  '|  /   Y   \  |'  | |
+                                      | \   \  \ 0 | 0 /  /   / |
+                                       \ '- ,\.-"""""""-./, -' /
+                                        ''-' /_   ^ ^   _\ '-''
+                                            |  \._   _./  |
+                                            \   \ '~' /   /
+                                             '._ '-=-' _.'
+                                                '-----'
+                                      """""""";
+
     public static void Start(TextReader reader, TextWriter writer)
     {
         while (true)
@@ -16,13 +30,27 @@ public class Repl
             }
 
             var lexer = new Lexer(line);
-
-            Token tok;
-            do
+            var parser = new Parser(lexer);
+            var program = parser.ParseProgram();
+            var errors = parser.Errors();
+            if (errors.Count != 0)
             {
-                tok = lexer.NextToken();
-                writer.WriteLine(tok);
-            } while (tok.Type != TokenType.Eof);
+                PrintParserErrors(writer, errors);
+                continue;
+            }
+
+            writer.WriteLine(program);
+        }
+    }
+
+    private static void PrintParserErrors(TextWriter writer, IList<string> errors)
+    {
+        writer.WriteLine(MonkeyFace);
+        writer.WriteLine("Woops! We ran into some monkey business here!");
+        writer.WriteLine(" parser errors:");
+        foreach (var msg in errors)
+        {
+            writer.Write("\t" + msg + "\n");
         }
     }
 }

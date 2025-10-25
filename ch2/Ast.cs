@@ -15,18 +15,6 @@ public interface IExpression : INode
 {
 }
 
-// Expressions
-public class Identifier : IExpression
-{
-    public Token Token { get; set; }
-    public string Value { get; set; }
-
-    public string TokenLiteral()
-    {
-        throw new NotImplementedException();
-    }
-}
-
 public class Ast : INode
 {
     public List<IStatement> Statements { get; set; } = new();
@@ -59,6 +47,53 @@ public class LetStatement : IStatement
 
     public string TokenLiteral()
     {
+        return Token.Literal;
+    }
+
+    public override string ToString()
+    {
+        return nameof(LetStatement);
+    }
+}
+
+public class ReturnStatement : IStatement
+{
+    public string TokenLiteral()
+    {
         throw new NotImplementedException();
+    }
+}
+
+public class ExpressionStatement : IStatement
+{
+    public Token Token { get; set; }
+    public IExpression Expression { get; set; }
+
+    public string TokenLiteral()
+    {
+        return Token.Literal;
+    }
+}
+
+public class BlockStatement : IStatement
+{
+    public Token Token { get; set; }
+    public List<IStatement> Statements { get; set; } = new();
+
+    public string TokenLiteral()
+    {
+        return Token.Literal;
+    }
+}
+
+// Expressions
+public class Identifier : IExpression
+{
+    public Token Token { get; set; }
+    public string Value { get; set; }
+
+    public string TokenLiteral()
+    {
+        return Token.Literal;
     }
 }

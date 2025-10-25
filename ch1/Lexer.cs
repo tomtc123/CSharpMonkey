@@ -23,7 +23,7 @@ public class Lexer
 
         if (IsAtEnd())
             return new Token(TokenType.Eof, "", _line, _column);
-        ;
+
         var startLine = _line;
         var startColumn = _column;
         var c = Advance();
