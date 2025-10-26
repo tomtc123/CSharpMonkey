@@ -13,6 +13,19 @@ public class Parser
         Call, // myFunction(X)
     }
 
+    private readonly Dictionary<TokenType, Precedence> _precedences = new()
+    {
+        { TokenType.Equal, Precedence.Equals },
+        { TokenType.NotEqual, Precedence.Equals },
+        { TokenType.Less, Precedence.LessGreater },
+        { TokenType.Greater, Precedence.LessGreater },
+        { TokenType.Plus, Precedence.Sum },
+        { TokenType.Minus, Precedence.Sum },
+        { TokenType.Slash, Precedence.Product },
+        { TokenType.Star, Precedence.Product },
+        { TokenType.LeftParen, Precedence.Call },
+    };
+
     private delegate IExpression PrefixParseFn();
 
     private delegate IExpression InfixParseFn(IExpression left);
@@ -36,6 +49,18 @@ public class Parser
             { TokenType.Minus, ParsePrefixExpression },
         };
 
+        _infixParseFns = new()
+        {
+            { TokenType.Plus, ParseInfixExpression },
+            { TokenType.Minus, ParseInfixExpression },
+            { TokenType.Slash, ParseInfixExpression },
+            { TokenType.Star, ParseInfixExpression },
+            { TokenType.Equal, ParseInfixExpression },
+            { TokenType.NotEqual, ParseInfixExpression },
+            { TokenType.Less, ParseInfixExpression },
+            { TokenType.Greater, ParseInfixExpression },
+        };
+
         // Read two tokens, so curToken and peekToken are both set
         NextToken();
         NextToken();
@@ -55,6 +80,16 @@ public class Parser
     private bool PeekTokenIs(TokenType t)
     {
         return _peekToken.Type == t;
+    }
+
+    private Precedence PeekPrecedence()
+    {
+        return _precedences.GetValueOrDefault(_peekToken.Type, Precedence.Lowest);
+    }
+
+    private Precedence CurPrecedence()
+    {
+        return _precedences.GetValueOrDefault(_curToken.Type, Precedence.Lowest);
     }
 
     private bool ExpectPeek(TokenType t)
@@ -164,6 +199,17 @@ public class Parser
         }
 
         var leftExp = prefix();
+        while (!PeekTokenIs(TokenType.Semicolon) && precedence < PeekPrecedence())
+        {
+            if (!_infixParseFns.TryGetValue(_peekToken.Type, out var infix))
+            {
+                return leftExp;
+            }
+
+            NextToken();
+            leftExp = infix(leftExp);
+        }
+
         return leftExp;
     }
 
@@ -190,6 +236,20 @@ public class Parser
         var exp = new PrefixExpression() { Token = _curToken, Operator = _curToken.Literal };
         NextToken();
         exp.Right = ParseExpression(Precedence.Prefix);
+        return exp;
+    }
+
+    private IExpression ParseInfixExpression(IExpression left)
+    {
+        var exp = new InfixExpression()
+        {
+            Token = _curToken,
+            Operator = _curToken.Literal,
+            Left = left
+        };
+        var precedence = CurPrecedence();
+        NextToken();
+        exp.Right = ParseExpression(precedence);
         return exp;
     }
 }

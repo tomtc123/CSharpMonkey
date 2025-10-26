@@ -174,3 +174,23 @@ public class PrefixExpression : IExpression
         return sb.ToString();
     }
 }
+
+public class InfixExpression : IExpression
+{
+    public Token? Token { get; set; }
+    public IExpression? Left { get; set; }
+    public string Operator { get; set; }
+    public IExpression? Right { get; set; }
+
+    public string TokenLiteral()
+    {
+        return Token == null ? string.Empty : Token.Literal;
+    }
+
+    public override string ToString()
+    {
+        var sb = new StringBuilder();
+        sb.Append($"({Left} {Operator} {Right})");
+        return sb.ToString();
+    }
+}

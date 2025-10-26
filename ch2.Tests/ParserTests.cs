@@ -8,11 +8,11 @@ public class ParserTests
     [TestMethod]
     public void TestLetStatements()
     {
-        var tests = new[]
+        var tests = new (string input, string expectedIdentifier, object expectedValue)[]
         {
-            (input: "let x = 5;", expectedIdentifier: "x", expectedValue: 5),
-            (input: "let y = true;", expectedIdentifier: "y", expectedValue: true),
-            (input: "let foobar = y;", expectedIdentifier: "foobar", expectedValue: (object)"y")
+            ("let x = 5;", "x", 5),
+            ("let y = true;", "y", true),
+            ("let foobar = y;", "foobar", "y")
         };
         foreach (var tt in tests)
         {
@@ -34,11 +34,11 @@ public class ParserTests
     [TestMethod]
     public void TestReturnStatements()
     {
-        var tests = new[]
+        var tests = new (string input, object expectedValue)[]
         {
-            (input: "return 5;", expectedValue: 5),
-            (input: "return true;", expectedValue: true),
-            (input: "return foobar;", expectedValue: (object)"foobar"),
+            ("return 5;", 5),
+            ("return true;", true),
+            ("return foobar;", "foobar"),
         };
         foreach (var tt in tests)
         {
@@ -146,13 +146,13 @@ public class ParserTests
     }
 
     [TestMethod]
-    public void TestParsingPrefixExpression()
+    public void TestParsingPrefixExpressions()
     {
-        var tests = new[]
+        var tests = new (string input, string opt, object value)[]
         {
-            (input: "!5;", opt: "!", value:5),
-            (input: "-5;", opt: "-", value:5),
-            (input: "!foobar;", opt: "!", value:(object)"foobar"),
+            ("!5;", "!", 5),
+            ("-5;", "-", 5),
+            ("!foobar;", "!", "foobar"),
         };
         foreach (var tt in tests)
         {
@@ -179,6 +179,87 @@ public class ParserTests
             Assert.AreEqual(tt.opt, expression.Operator);
             TestLiteralExpression(expression.Right, tt.value);
         }
+    }
+
+    [TestMethod]
+    public void TestParingInfixExpressions()
+    {
+        var tests = new (string input, object leftValue, string opt, object rightValue)[]
+        {
+            ("5 + 5;", 5, "+", 5),
+            ("5 - 5;", 5, "-", 5),
+            ("5 * 5;", 5, "*", 5),
+            ("5 / 5;", 5, "/", 5),
+            ("5 > 5;", 5, ">", 5),
+            ("5 < 5;", 5, "<", 5),
+            ("5 == 5;", 5, "==", 5),
+            ("5 != 5;", 5, "!=", 5),
+        };
+        foreach (var tt in tests)
+        {
+            var l = new Lexer(tt.input);
+            var p = new Parser(l);
+            var program = p.ParseProgram();
+            CheckParserErrors(p);
+            Assert.AreEqual(1, program.Statements.Count,
+                $"program.Statements does not contain 1 statements. got={program.Statements.Count}");
+
+            var s = program.Statements[0];
+            if (s is not ExpressionStatement stmt)
+            {
+                Assert.Fail($"program.Statements[0] not ExpressionStatement. got={s.GetType()}");
+                return;
+            }
+
+            if (stmt.Expression is not InfixExpression expression)
+            {
+                Assert.Fail($"exp not InfixExpression. got={stmt.Expression}");
+                return;
+            }
+
+            Assert.AreEqual(tt.opt, expression.Operator);
+            TestInfixExpression(expression, tt.leftValue, tt.opt, tt.rightValue);
+        }
+    }
+
+    [TestMethod]
+    public void TestOperatorPrecedenceParsing()
+    {
+        var tests = new (string input, string expected)[]
+        {
+            ("-a * b", "((-a) * b)"),
+            ("!-a", "(!(-a))"),
+            ("5 > 4 == 3 < 4", "((5 > 4) == (3 < 4))")
+        };
+        foreach (var tt in tests)
+        {
+            var l = new Lexer(tt.input);
+            var p = new Parser(l);
+            var program = p.ParseProgram();
+            CheckParserErrors(p);
+            Assert.AreEqual(tt.expected, program.ToString());
+        }
+    }
+
+    private bool TestInfixExpression(IExpression exp, object left, string opt, object right)
+    {
+        if (exp is not InfixExpression opExp)
+        {
+            Assert.Fail($"exp not InfixExpression. got={exp}");
+            return false;
+        }
+
+        if (!TestLiteralExpression(opExp.Left, left))
+            return false;
+        if (opExp.Operator != opt)
+        {
+            Assert.Fail($"exp operator is not {opExp}. got={opExp.Operator}");
+            return false;
+        }
+
+        if (!TestLiteralExpression(opExp.Right, right))
+            return false;
+        return true;
     }
 
     private bool TestIntegerLiteral(IExpression exp, long expectedValue)
