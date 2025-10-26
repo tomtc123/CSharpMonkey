@@ -55,7 +55,7 @@ public class ParserTests
                 Assert.Fail($"s not LetStatement. got={s.GetType()}");
                 continue;
             }
-            
+
             Assert.AreEqual("return", returnStmt.TokenLiteral());
 
             TestLiteralExpression(returnStmt.ReturnValue, tt.expectedValue);
@@ -87,6 +87,62 @@ public class ParserTests
         if (letStmt.Name?.Value == name) return true;
         Assert.Fail($"letStmt.Name.Value not '{name}'. got={letStmt.Name?.Value}");
         return false;
+    }
+
+    [TestMethod]
+    public void TestIdentifierExpression()
+    {
+        var input = "foobar;";
+        var l = new Lexer(input);
+        var p = new Parser(l);
+        var program = p.ParseProgram();
+        CheckParserErrors(p);
+        Assert.AreEqual(1, program.Statements.Count,
+            $"program.Statements does not contain 1 statements. got={program.Statements.Count}");
+
+        var s = program.Statements[0];
+        if (s is not ExpressionStatement stmt)
+        {
+            Assert.Fail($"program.Statements[0] not ExpressionStatement. got={s.GetType()}");
+            return;
+        }
+
+        if (stmt.Expression is not Identifier ident)
+        {
+            Assert.Fail($"exp not Identifier. got={stmt.Expression}");
+            return;
+        }
+
+        Assert.AreEqual("foobar", ident.Value);
+        Assert.AreEqual("foobar", ident.TokenLiteral());
+    }
+    
+    [TestMethod]
+    public void TestIntegerExpression()
+    {
+        var input = "5;";
+        var l = new Lexer(input);
+        var p = new Parser(l);
+        var program = p.ParseProgram();
+        CheckParserErrors(p);
+        Assert.AreEqual(1, program.Statements.Count,
+            $"program.Statements does not contain 1 statements. got={program.Statements.Count}");
+
+        var s = program.Statements[0];
+        if (s is not ExpressionStatement stmt)
+        {
+            Assert.Fail($"program.Statements[0] not ExpressionStatement. got={s.GetType()}");
+            return;
+        }
+
+        if (stmt.Expression is not IntegerLiteral literal)
+        {
+            Assert.Fail($"exp not IntegerLiteral. got={stmt.Expression}");
+            return;
+        }
+
+        Assert.AreEqual(5, literal.Value);
+        Assert.AreEqual("5", literal.TokenLiteral());
     }
 
     private bool TestLiteralExpression(IExpression exp, object expected)

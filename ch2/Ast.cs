@@ -52,18 +52,35 @@ public class LetStatement : IStatement
 
     public override string ToString()
     {
-        return nameof(LetStatement);
+        var sb = new StringBuilder();
+        sb.Append(TokenLiteral() + " ");
+        sb.Append($"{Name}");
+        sb.Append(" = ");
+        if (Value != null)
+            sb.Append(Value);
+        sb.Append(';');
+        return sb.ToString();
     }
 }
 
 public class ReturnStatement : IStatement
 {
     public Token? Token { get; set; }
-    public IExpression ReturnValue { get; set; }
+    public IExpression? ReturnValue { get; set; }
 
     public string TokenLiteral()
     {
         return Token == null ? string.Empty : Token.Literal;
+    }
+
+    public override string ToString()
+    {
+        var sb = new StringBuilder();
+        sb.Append(TokenLiteral() + " ");
+        if (ReturnValue != null)
+            sb.Append(ReturnValue);
+        sb.Append(';');
+        return sb.ToString();
     }
 }
 
@@ -75,6 +92,11 @@ public class ExpressionStatement : IStatement
     public string TokenLiteral()
     {
         return Token == null ? string.Empty : Token.Literal;
+    }
+
+    public override string ToString()
+    {
+        return Expression == null ? string.Empty : Expression.ToString();
     }
 }
 
@@ -99,6 +121,11 @@ public class Identifier : IExpression
     {
         return Token == null ? string.Empty : Token.Literal;
     }
+
+    public override string ToString()
+    {
+        return Value;
+    }
 }
 
 public class BooleanLiteral : IExpression
@@ -120,5 +147,10 @@ public class IntegerLiteral : IExpression
     public string TokenLiteral()
     {
         return Token == null ? string.Empty : Token.Literal;
+    }
+
+    public override string ToString()
+    {
+        return TokenLiteral();
     }
 }

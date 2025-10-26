@@ -13,7 +13,7 @@ public class LexerTests
             new(TokenType.Let, "let", 1, 1),
             new(TokenType.Identifier, "five", 1, 5),
             new(TokenType.Assign, "=", 1, 10),
-            new(TokenType.Number, "5", 1, 12),
+            new(TokenType.Integer, "5", 1, 12),
             new(TokenType.Semicolon, ";", 1, 13),
             
             new(TokenType.Eof, "", 1, 14)

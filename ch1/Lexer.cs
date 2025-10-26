@@ -134,7 +134,7 @@ public class Lexer
             sb.Append(Advance());
         }
 
-        return new Token(TokenType.Number, sb.ToString(), line, column);
+        return new Token(TokenType.Integer, sb.ToString(), line, column);
     }
 
     private bool IsLetter(char c)

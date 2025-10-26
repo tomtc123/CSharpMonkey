@@ -6,7 +6,7 @@ public enum TokenType
     Eof,
 
     Identifier,
-    Number,
+    Integer,
 
     Assign, // =
     Plus, // +

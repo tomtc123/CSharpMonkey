@@ -2,14 +2,37 @@
 
 public class Parser
 {
+    public enum Precedence
+    {
+        Lowest,
+        Equals, // ==
+        LessGreater, // > or <
+        Sum, // +
+        Product, // *
+        Prefix, // -X or !X
+        Call, // myFunction(X)
+    }
+
+    private delegate IExpression PrefixParseFn();
+
+    private delegate IExpression InfixParseFn(IExpression left);
+
     private Lexer _lexer;
     private List<string> _errors = new();
     private Token _curToken;
     private Token _peekToken;
+    private readonly Dictionary<TokenType, PrefixParseFn> _prefixParseFns = new();
+    private readonly Dictionary<TokenType, InfixParseFn> _infixParseFns = new();
 
     public Parser(Lexer lexer)
     {
         _lexer = lexer;
+
+        _prefixParseFns = new()
+        {
+            { TokenType.Identifier, ParseIdentifier },
+            { TokenType.Integer, ParseIntegerLiteral },
+        };
 
         // Read two tokens, so curToken and peekToken are both set
         NextToken();
@@ -49,14 +72,19 @@ public class Parser
         return _errors;
     }
 
+    private void AppendError(string error)
+    {
+        _errors.Add(error);
+    }
+
     private void PeekError(TokenType t)
     {
-        _errors.Add($"expected next token to be {t}, got {_peekToken.Type} instead");
+        AppendError($"expected next token to be {t}, got {_peekToken.Type} instead");
     }
 
     private void NoPrefixParseFnError(TokenType t)
     {
-        _errors.Add($"no prefix parse function for {t} found");
+        AppendError($"no prefix parse function for {t} found");
     }
 
     public Ast ParseProgram()
@@ -123,6 +151,37 @@ public class Parser
 
     private ExpressionStatement? ParseExpressionStatement()
     {
-        return null;
+        var stmt = new ExpressionStatement() { Token = _curToken };
+        stmt.Expression = ParseExpression(Precedence.Lowest);
+        if (PeekTokenIs(TokenType.Semicolon))
+            NextToken();
+        return stmt;
+    }
+
+    private IExpression? ParseExpression(Precedence precedence)
+    {
+        var prefix = _prefixParseFns[_curToken.Type];
+        if (prefix == null)
+            return null;
+        var leftExp = prefix();
+        return leftExp;
+    }
+
+    private IExpression ParseIdentifier()
+    {
+        return new Identifier() { Token = _curToken, Value = _curToken.Literal };
+    }
+
+    private IExpression ParseIntegerLiteral()
+    {
+        var lit = new IntegerLiteral() { Token = _curToken };
+        if (!long.TryParse(_curToken.Literal, out var l))
+        {
+            AppendError($"could not parse {_curToken.Literal} as a number");
+            return null;
+        }
+
+        lit.Value = l;
+        return lit;
     }
 }
