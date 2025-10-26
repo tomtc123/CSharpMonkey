@@ -116,7 +116,7 @@ public class ParserTests
         Assert.AreEqual("foobar", ident.Value);
         Assert.AreEqual("foobar", ident.TokenLiteral());
     }
-    
+
     [TestMethod]
     public void TestIntegerExpression()
     {
@@ -143,6 +143,65 @@ public class ParserTests
 
         Assert.AreEqual(5, literal.Value);
         Assert.AreEqual("5", literal.TokenLiteral());
+    }
+
+    [TestMethod]
+    public void TestParsingPrefixExpression()
+    {
+        var tests = new[]
+        {
+            (input: "!5;", opt: "!", value:5),
+            (input: "-5;", opt: "-", value:5),
+            (input: "!foobar;", opt: "!", value:(object)"foobar"),
+        };
+        foreach (var tt in tests)
+        {
+            var l = new Lexer(tt.input);
+            var p = new Parser(l);
+            var program = p.ParseProgram();
+            CheckParserErrors(p);
+            Assert.AreEqual(1, program.Statements.Count,
+                $"program.Statements does not contain 1 statements. got={program.Statements.Count}");
+
+            var s = program.Statements[0];
+            if (s is not ExpressionStatement stmt)
+            {
+                Assert.Fail($"program.Statements[0] not ExpressionStatement. got={s.GetType()}");
+                return;
+            }
+
+            if (stmt.Expression is not PrefixExpression expression)
+            {
+                Assert.Fail($"exp not PrefixExpression. got={stmt.Expression}");
+                return;
+            }
+
+            Assert.AreEqual(tt.opt, expression.Operator);
+            TestLiteralExpression(expression.Right, tt.value);
+        }
+    }
+
+    private bool TestIntegerLiteral(IExpression exp, long expectedValue)
+    {
+        if (exp is not IntegerLiteral literal)
+        {
+            Assert.Fail($"exp not IntegerLiteral. got={exp}");
+            return false;
+        }
+
+        if (literal.Value != expectedValue)
+        {
+            Assert.Fail($"IntegerLiteral Value not {expectedValue}. got={literal.Value}");
+            return false;
+        }
+
+        if (literal.TokenLiteral() != expectedValue.ToString())
+        {
+            Assert.Fail($"IntegerLiteral TokenLiteral not  {expectedValue}. got={literal.TokenLiteral()}");
+            return false;
+        }
+
+        return true;
     }
 
     private bool TestLiteralExpression(IExpression exp, object expected)

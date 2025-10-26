@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Linq.Expressions;
+using System.Text;
 
 namespace Monkey;
 
@@ -152,5 +153,24 @@ public class IntegerLiteral : IExpression
     public override string ToString()
     {
         return TokenLiteral();
+    }
+}
+
+public class PrefixExpression : IExpression
+{
+    public Token? Token { get; set; }
+    public string Operator { get; set; }
+    public IExpression? Right { get; set; }
+
+    public string TokenLiteral()
+    {
+        return Token == null ? string.Empty : Token.Literal;
+    }
+
+    public override string ToString()
+    {
+        var sb = new StringBuilder();
+        sb.Append($"({Operator}{Right})");
+        return sb.ToString();
     }
 }

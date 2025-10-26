@@ -32,6 +32,8 @@ public class Parser
         {
             { TokenType.Identifier, ParseIdentifier },
             { TokenType.Integer, ParseIntegerLiteral },
+            { TokenType.Bang, ParsePrefixExpression },
+            { TokenType.Minus, ParsePrefixExpression },
         };
 
         // Read two tokens, so curToken and peekToken are both set
@@ -125,7 +127,7 @@ public class Parser
         if (!ExpectPeek(TokenType.Assign))
             return null;
         NextToken();
-        stmt.Value = ParseExpression();
+        stmt.Value = ParseExpression(Precedence.Lowest);
         if (PeekTokenIs(TokenType.Semicolon))
             NextToken();
         return stmt;
@@ -144,11 +146,6 @@ public class Parser
         return stmt;
     }
 
-    private IExpression? ParseExpression()
-    {
-        return null;
-    }
-
     private ExpressionStatement? ParseExpressionStatement()
     {
         var stmt = new ExpressionStatement() { Token = _curToken };
@@ -160,9 +157,12 @@ public class Parser
 
     private IExpression? ParseExpression(Precedence precedence)
     {
-        var prefix = _prefixParseFns[_curToken.Type];
-        if (prefix == null)
+        if (!_prefixParseFns.TryGetValue(_curToken.Type, out var prefix))
+        {
+            NoPrefixParseFnError(_curToken.Type);
             return null;
+        }
+
         var leftExp = prefix();
         return leftExp;
     }
@@ -183,5 +183,13 @@ public class Parser
 
         lit.Value = l;
         return lit;
+    }
+
+    private IExpression ParsePrefixExpression()
+    {
+        var exp = new PrefixExpression() { Token = _curToken, Operator = _curToken.Literal };
+        NextToken();
+        exp.Right = ParseExpression(Precedence.Prefix);
+        return exp;
     }
 }
