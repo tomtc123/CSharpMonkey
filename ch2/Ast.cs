@@ -231,6 +231,46 @@ public class IfExpression : IExpression
         {
             sb.Append($"else {Else}");
         }
+
+        return sb.ToString();
+    }
+}
+
+public class FunctionLiteral : IExpression
+{
+    public Token? Token { get; set; }
+    public List<Identifier> Parameters { get; set; } = new();
+    public BlockStatement Body { get; set; }
+
+    public string TokenLiteral()
+    {
+        return Token == null ? string.Empty : Token.Literal;
+    }
+
+    public override string ToString()
+    {
+        var sb = new StringBuilder();
+        sb.Append(TokenLiteral());
+        sb.Append($"({string.Join(", ", Parameters)})");
+        sb.Append(Body);
+        return sb.ToString();
+    }
+}
+
+public class CallExpression : IExpression
+{
+    public Token? Token { get; set; }
+    public IExpression Function { get; set; }
+    public List<IExpression> Arguments { get; set; } = new();
+    public string TokenLiteral()
+    {
+        return Token == null ? string.Empty : Token.Literal;
+    }
+
+    public override string ToString()
+    {
+        var sb = new StringBuilder();
+        sb.Append($"{Function}({string.Join(", ", Arguments)})");
         return sb.ToString();
     }
 }

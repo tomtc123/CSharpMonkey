@@ -51,6 +51,7 @@ public class Parser
             { TokenType.False, ParseBooleanLiteral },
             { TokenType.LeftParen, ParseGroupedExpression },
             { TokenType.If, ParseIfExpression },
+            { TokenType.Function, ParseFunctionLiteral },
         };
 
         _infixParseFns = new()
@@ -63,6 +64,7 @@ public class Parser
             { TokenType.NotEqual, ParseInfixExpression },
             { TokenType.Less, ParseInfixExpression },
             { TokenType.Greater, ParseInfixExpression },
+            { TokenType.LeftParen, ParseCallExpression },
         };
 
         // Read two tokens, so curToken and peekToken are both set
@@ -309,6 +311,73 @@ public class Parser
             exp.Else = ParseBlockStatement();
         }
 
+        return exp;
+    }
+
+    private List<Identifier> ParseFunctionParameters()
+    {
+        var identifiers = new List<Identifier>();
+        if (PeekTokenIs(TokenType.RightParen))
+        {
+            NextToken();
+            return identifiers;
+        }
+
+        NextToken();
+        var ident = new Identifier() { Token = _curToken, Value = _curToken.Literal };
+        identifiers.Add(ident);
+        while (PeekTokenIs(TokenType.Comma))
+        {
+            NextToken();
+            NextToken();
+            ident = new Identifier() { Token = _curToken, Value = _curToken.Literal };
+            identifiers.Add(ident);
+        }
+
+        if (!ExpectPeek(TokenType.RightParen))
+            return null;
+        return identifiers;
+    }
+
+    private IExpression ParseFunctionLiteral()
+    {
+        var lit = new FunctionLiteral() { Token = _curToken };
+        if (!ExpectPeek(TokenType.LeftParen))
+            return null;
+        lit.Parameters = ParseFunctionParameters();
+        if (!ExpectPeek(TokenType.LeftBrace))
+            return null;
+        lit.Body = ParseBlockStatement();
+        return lit;
+    }
+
+    private List<IExpression> ParseCallArguments()
+    {
+        var args = new List<IExpression>();
+        if (PeekTokenIs(TokenType.RightParen))
+        {
+            NextToken();
+            return args;
+        }
+
+        NextToken();
+        args.Add(ParseExpression(Precedence.Lowest));
+        while (PeekTokenIs(TokenType.Comma))
+        {
+            NextToken();
+            NextToken();
+            args.Add(ParseExpression(Precedence.Lowest));
+        }
+
+        if (!ExpectPeek(TokenType.RightParen))
+            return null;
+        return args;
+    }
+
+    private IExpression ParseCallExpression(IExpression function)
+    {
+        var exp = new CallExpression() { Token = _curToken, Function = function };
+        exp.Arguments = ParseCallArguments();
         return exp;
     }
 }
