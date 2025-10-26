@@ -20,6 +20,7 @@ public class Repl
 
     public static void Start(TextReader reader, TextWriter writer)
     {
+        var env = new Environment();
         while (true)
         {
             writer.Write(Prompt);
@@ -39,7 +40,7 @@ public class Repl
                 continue;
             }
             
-            var evaluated = Evaluator.Eval(program);
+            var evaluated = Evaluator.Eval(program, env);
             if (evaluated != null)
             {
                 writer.Write(evaluated.Inspect());

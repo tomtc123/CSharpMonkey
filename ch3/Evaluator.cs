@@ -6,29 +6,34 @@ public class Evaluator
     private static readonly IObject FalseObj = new Boolean() { Value = false };
     private static readonly IObject TrueObj = new Boolean() { Value = true };
 
-    public static IObject Eval(INode node)
+    public static IObject Eval(INode node, Environment env)
     {
         switch (node)
         {
             case Ast ast:
-                return EvalProgram(ast);
+                return EvalProgram(ast, env);
             case BlockStatement block:
-                return EvalBlockStatement(block);
+                return EvalBlockStatement(block, env);
             case ExpressionStatement expr:
-                return Eval(expr.Expression);
+                return Eval(expr.Expression, env);
             case IntegerLiteral integerLiteral:
                 return new Integer() { Value = integerLiteral.Value };
             case BooleanLiteral booleanLiteral:
                 return NativeBoolToBooleanObject(booleanLiteral.Value);
             case PrefixExpression prefix:
-                return EvalPrefixExpression(prefix.Operator, Eval(prefix.Right));
+                return EvalPrefixExpression(prefix.Operator, Eval(prefix.Right, env));
             case InfixExpression infix:
-                return EvalInfixExpression(infix.Operator, Eval(infix.Left), Eval(infix.Right));
+                return EvalInfixExpression(infix.Operator, Eval(infix.Left, env), Eval(infix.Right, env));
             case IfExpression ifExpr:
-                return EvalIfExpression(ifExpr);
+                return EvalIfExpression(ifExpr, env);
             case ReturnStatement returnStmt:
-                var val = Eval(returnStmt.ReturnValue);
+                var val = Eval(returnStmt.ReturnValue, env);
                 return new ReturnValue() { Value = val };
+            case LetStatement letStmt:
+                env.Set(letStmt.Name.Value, Eval(letStmt.Value, env));
+                break;
+            case Identifier ident:
+                return EvalIdentifier(ident, env);
         }
 
         return null;
@@ -39,12 +44,12 @@ public class Evaluator
         return input ? TrueObj : FalseObj;
     }
 
-    private static IObject EvalProgram(Ast ast)
+    private static IObject EvalProgram(Ast ast, Environment env)
     {
         IObject result = null;
         foreach (var statement in ast.Statements)
         {
-            result = Eval(statement);
+            result = Eval(statement, env);
             if (result is ReturnValue ret)
                 return ret.Value;
             if (result is Error error)
@@ -54,12 +59,12 @@ public class Evaluator
         return result;
     }
 
-    private static IObject EvalBlockStatement(BlockStatement block)
+    private static IObject EvalBlockStatement(BlockStatement block, Environment env)
     {
         IObject result = null;
         foreach (var statement in block.Statements)
         {
-            result = Eval(statement);
+            result = Eval(statement, env);
             if (result != null)
             {
                 var rt = result.Type();
@@ -131,15 +136,15 @@ public class Evaluator
         }
     }
 
-    private static IObject EvalIfExpression(IfExpression ife)
+    private static IObject EvalIfExpression(IfExpression ife, Environment env)
     {
-        var condition = Eval(ife.Condition);
+        var condition = Eval(ife.Condition, env);
         if (IsTruthy(condition))
         {
-            return Eval(ife.Then);
+            return Eval(ife.Then, env);
         }
 
-        return ife.Else != null ? Eval(ife.Else) : NullObj;
+        return ife.Else != null ? Eval(ife.Else, env) : NullObj;
     }
 
     private static bool IsTruthy(IObject obj)
@@ -147,5 +152,16 @@ public class Evaluator
         if (obj == NullObj || obj == FalseObj)
             return false;
         return true;
+    }
+
+    private static IObject EvalIdentifier(Identifier node, Environment env)
+    {
+        var (val, ok) = env.Get(node.Value);
+        if (!ok)
+        {
+            return new Error($"identifier not found {node.Value}");
+        }
+
+        return val;
     }
 }
