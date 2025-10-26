@@ -229,7 +229,8 @@ public class ParserTests
         {
             ("-a * b", "((-a) * b)"),
             ("!-a", "(!(-a))"),
-            ("5 > 4 == 3 < 4", "((5 > 4) == (3 < 4))")
+            ("5 > 4 == 3 < 4", "((5 > 4) == (3 < 4))"),
+            ("(5 + 5) * 2 * (5 + 5)", "(((5 + 5) * 2) * (5 + 5))"),
         };
         foreach (var tt in tests)
         {
@@ -239,6 +240,75 @@ public class ParserTests
             CheckParserErrors(p);
             Assert.AreEqual(tt.expected, program.ToString());
         }
+    }
+
+    [TestMethod]
+    public void TestIfExpression()
+    {
+        var input = "if (x < y) { x }";
+        var l  = new Lexer(input);
+        var p = new Parser(l);
+        var program = p.ParseProgram();
+        CheckParserErrors(p);
+        Assert.AreEqual(1, program.Statements.Count,
+            $"program.Statements does not contain 1 statements. got={program.Statements.Count}");
+
+        var s = program.Statements[0];
+        if (s is not ExpressionStatement stmt)
+        {
+            Assert.Fail($"program.Statements[0] not ExpressionStatement. got={s.GetType()}");
+            return;
+        }
+
+        if (stmt.Expression is not IfExpression expression)
+        {
+            Assert.Fail($"exp not IfExpression. got={stmt.Expression}");
+            return;
+        }
+
+        if (!TestInfixExpression(expression.Condition, "x", "<", "y"))
+            return;
+
+        Assert.AreEqual(1, expression.Then.Statements.Count);
+        var then = expression.Then.Statements[0] as ExpressionStatement;
+        
+        TestIdentifier(then.Expression, "x");
+    }
+    
+    [TestMethod]
+    public void TestIfElseExpression()
+    {
+        var input = "if (x < y) { x } else { y }";
+        var l  = new Lexer(input);
+        var p = new Parser(l);
+        var program = p.ParseProgram();
+        CheckParserErrors(p);
+        Assert.AreEqual(1, program.Statements.Count,
+            $"program.Statements does not contain 1 statements. got={program.Statements.Count}");
+
+        var s = program.Statements[0];
+        if (s is not ExpressionStatement stmt)
+        {
+            Assert.Fail($"program.Statements[0] not ExpressionStatement. got={s.GetType()}");
+            return;
+        }
+
+        if (stmt.Expression is not IfExpression expression)
+        {
+            Assert.Fail($"exp not IfExpression. got={stmt.Expression}");
+            return;
+        }
+
+        if (!TestInfixExpression(expression.Condition, "x", "<", "y"))
+            return;
+
+        Assert.AreEqual(1, expression.Then.Statements.Count);
+        var then = expression.Then.Statements[0] as ExpressionStatement;
+        TestIdentifier(then.Expression, "x");
+        
+        Assert.AreEqual(1, expression.Else.Statements.Count);
+        var elseStmt =  expression.Else.Statements[0] as ExpressionStatement;
+        TestIdentifier(elseStmt.Expression, "y");
     }
 
     private bool TestInfixExpression(IExpression exp, object left, string opt, object right)
@@ -304,6 +374,7 @@ public class ParserTests
             Assert.Fail($"Identifier TokenLiteral not {expected}. got={ident.TokenLiteral()}");
             return false;
         }
+
         return true;
     }
 
@@ -326,6 +397,7 @@ public class ParserTests
             Assert.Fail($"BooleanLiteral TokenLiteral not {expected}. got={literal.TokenLiteral()}");
             return false;
         }
+
         return true;
     }
 

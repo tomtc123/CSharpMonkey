@@ -110,6 +110,17 @@ public class BlockStatement : IStatement
     {
         return Token == null ? string.Empty : Token.Literal;
     }
+
+    public override string ToString()
+    {
+        var sb = new StringBuilder();
+        foreach (var s in Statements)
+        {
+            sb.AppendLine(s.ToString());
+        }
+
+        return sb.ToString();
+    }
 }
 
 // Expressions
@@ -196,6 +207,30 @@ public class InfixExpression : IExpression
     {
         var sb = new StringBuilder();
         sb.Append($"({Left} {Operator} {Right})");
+        return sb.ToString();
+    }
+}
+
+public class IfExpression : IExpression
+{
+    public Token? Token { get; set; }
+    public IExpression? Condition { get; set; }
+    public BlockStatement? Then { get; set; }
+    public BlockStatement? Else { get; set; }
+
+    public string TokenLiteral()
+    {
+        return Token == null ? string.Empty : Token.Literal;
+    }
+
+    public override string ToString()
+    {
+        var sb = new StringBuilder();
+        sb.Append($"if {Condition} {Then}");
+        if (Else != null)
+        {
+            sb.Append($"else {Else}");
+        }
         return sb.ToString();
     }
 }

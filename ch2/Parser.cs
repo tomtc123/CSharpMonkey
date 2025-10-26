@@ -49,6 +49,8 @@ public class Parser
             { TokenType.Minus, ParsePrefixExpression },
             { TokenType.True, ParseBooleanLiteral },
             { TokenType.False, ParseBooleanLiteral },
+            { TokenType.LeftParen, ParseGroupedExpression },
+            { TokenType.If, ParseIfExpression },
         };
 
         _infixParseFns = new()
@@ -257,6 +259,56 @@ public class Parser
         var precedence = CurPrecedence();
         NextToken();
         exp.Right = ParseExpression(precedence);
+        return exp;
+    }
+
+    private IExpression ParseGroupedExpression()
+    {
+        NextToken();
+        var exp = ParseExpression(Precedence.Lowest);
+        if (!ExpectPeek(TokenType.RightParen))
+        {
+            return null;
+        }
+
+        return exp;
+    }
+
+    private BlockStatement? ParseBlockStatement()
+    {
+        var block = new BlockStatement() { Token = _curToken };
+        NextToken();
+        while (!CurTokenIs(TokenType.RightBrace) && !CurTokenIs(TokenType.Eof))
+        {
+            var stmt = ParseStatement();
+            if (stmt != null)
+                block.Statements.Add(stmt);
+            NextToken();
+        }
+
+        return block;
+    }
+
+    private IExpression ParseIfExpression()
+    {
+        var exp = new IfExpression() { Token = _curToken };
+        if (!ExpectPeek(TokenType.LeftParen))
+            return null;
+        NextToken();
+        exp.Condition = ParseExpression(Precedence.Lowest);
+        if (!ExpectPeek(TokenType.RightParen))
+            return null;
+        if (!ExpectPeek(TokenType.LeftBrace))
+            return null;
+        exp.Then = ParseBlockStatement();
+        if (PeekTokenIs(TokenType.Else))
+        {
+            NextToken();
+            if (!ExpectPeek(TokenType.LeftBrace))
+                return null;
+            exp.Else = ParseBlockStatement();
+        }
+
         return exp;
     }
 }
