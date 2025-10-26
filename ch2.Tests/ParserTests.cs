@@ -285,22 +285,65 @@ public class ParserTests
         return true;
     }
 
+    private bool TestIdentifier(IExpression exp, string expected)
+    {
+        if (exp is not Identifier ident)
+        {
+            Assert.Fail($"exp not Identifier: {exp}");
+            return false;
+        }
+
+        if (ident.Value != expected)
+        {
+            Assert.Fail($"Identifier value not {expected}. got={ident.Value}");
+            return false;
+        }
+
+        if (ident.TokenLiteral() != expected)
+        {
+            Assert.Fail($"Identifier TokenLiteral not {expected}. got={ident.TokenLiteral()}");
+            return false;
+        }
+        return true;
+    }
+
+    private bool TestBooleanLiteral(IExpression exp, bool expected)
+    {
+        if (exp is not BooleanLiteral literal)
+        {
+            Assert.Fail($"exp not BooleanLiteral: {exp}");
+            return false;
+        }
+
+        if (literal.Value != expected)
+        {
+            Assert.Fail($"BooleanLiteral value not {expected}. got={literal.Value}");
+            return false;
+        }
+
+        if (literal.TokenLiteral() != expected.ToString().ToLower())
+        {
+            Assert.Fail($"BooleanLiteral TokenLiteral not {expected}. got={literal.TokenLiteral()}");
+            return false;
+        }
+        return true;
+    }
+
     private bool TestLiteralExpression(IExpression exp, object expected)
     {
-        // switch (expected)
-        // {
-        //     case int i:
-        //         return TestIntegerLiteral(exp, i);
-        //     case long l:
-        //         return TestIntegerLiteral(exp, l);
-        //     case string s:
-        //         return TestIdentifier(exp, s);
-        //     case bool b:
-        //         return TestBooleanLiteral(exp, b);
-        //     default:
-        //         Assert.Fail($"type of expected not handled. got={expected?.GetType()}");
-        //         return false;
-        // }
-        return true;
+        switch (expected)
+        {
+            case int i:
+                return TestIntegerLiteral(exp, i);
+            case long l:
+                return TestIntegerLiteral(exp, l);
+            case string s:
+                return TestIdentifier(exp, s);
+            case bool b:
+                return TestBooleanLiteral(exp, b);
+            default:
+                Assert.Fail($"type of expected not handled. got={expected.GetType()}");
+                return false;
+        }
     }
 }

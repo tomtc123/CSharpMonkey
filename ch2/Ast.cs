@@ -138,6 +138,11 @@ public class BooleanLiteral : IExpression
     {
         return Token == null ? string.Empty : Token.Literal;
     }
+
+    public override string ToString()
+    {
+        return TokenLiteral();
+    }
 }
 
 public class IntegerLiteral : IExpression

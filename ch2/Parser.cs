@@ -47,6 +47,8 @@ public class Parser
             { TokenType.Integer, ParseIntegerLiteral },
             { TokenType.Bang, ParsePrefixExpression },
             { TokenType.Minus, ParsePrefixExpression },
+            { TokenType.True, ParseBooleanLiteral },
+            { TokenType.False, ParseBooleanLiteral },
         };
 
         _infixParseFns = new()
@@ -172,8 +174,8 @@ public class Parser
     {
         var stmt = new ReturnStatement() { Token = _curToken };
         NextToken();
-        //TODO
-        while (!CurTokenIs(TokenType.Semicolon))
+        stmt.ReturnValue = ParseExpression(Precedence.Lowest);
+        if (PeekTokenIs(TokenType.Semicolon))
         {
             NextToken();
         }
@@ -229,6 +231,11 @@ public class Parser
 
         lit.Value = l;
         return lit;
+    }
+
+    private BooleanLiteral ParseBooleanLiteral()
+    {
+        return new BooleanLiteral() { Token = _curToken, Value = CurTokenIs(TokenType.True) };
     }
 
     private IExpression ParsePrefixExpression()
