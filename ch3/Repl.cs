@@ -38,8 +38,13 @@ public class Repl
                 PrintParserErrors(writer, errors);
                 continue;
             }
-
-            writer.WriteLine(program);
+            
+            var evaluated = Evaluator.Eval(program);
+            if (evaluated != null)
+            {
+                writer.Write(evaluated.Inspect());
+                writer.WriteLine();
+            }
         }
     }
 
