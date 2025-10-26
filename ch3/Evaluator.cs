@@ -11,7 +11,9 @@ public class Evaluator
         switch (node)
         {
             case Ast ast:
-                return EvalStatements(ast.Statements);
+                return EvalProgram(ast);
+            case BlockStatement block:
+                return EvalBlockStatement(block);
             case ExpressionStatement expr:
                 return Eval(expr.Expression);
             case IntegerLiteral integerLiteral:
@@ -22,6 +24,11 @@ public class Evaluator
                 return EvalPrefixExpression(prefix.Operator, Eval(prefix.Right));
             case InfixExpression infix:
                 return EvalInfixExpression(infix.Operator, Eval(infix.Left), Eval(infix.Right));
+            case IfExpression ifExpr:
+                return EvalIfExpression(ifExpr);
+            case ReturnStatement returnStmt:
+                var val = Eval(returnStmt.ReturnValue);
+                return new ReturnValue() { Value = val };
         }
 
         return null;
@@ -32,12 +39,33 @@ public class Evaluator
         return input ? TrueObj : FalseObj;
     }
 
-    private static IObject EvalStatements(IList<IStatement> statements)
+    private static IObject EvalProgram(Ast ast)
     {
         IObject result = null;
-        foreach (var statement in statements)
+        foreach (var statement in ast.Statements)
         {
             result = Eval(statement);
+            if (result is ReturnValue ret)
+                return ret.Value;
+            if (result is Error error)
+                return error;
+        }
+
+        return result;
+    }
+
+    private static IObject EvalBlockStatement(BlockStatement block)
+    {
+        IObject result = null;
+        foreach (var statement in block.Statements)
+        {
+            result = Eval(statement);
+            if (result != null)
+            {
+                var rt = result.Type();
+                if (rt == ObjectType.ReturnValue || rt == ObjectType.Error)
+                    return result; //not result.Value
+            }
         }
 
         return result;
@@ -51,9 +79,9 @@ public class Evaluator
                 return EvalBangOperatorExpression(right);
             case "-":
                 return EvalMinusPrefixOperatorExpression(right);
+            default:
+                return new Error($"$unknown operator {opt} {right.Type()}");
         }
-
-        return NullObj;
     }
 
     private static IObject EvalBangOperatorExpression(IObject right)
@@ -66,7 +94,7 @@ public class Evaluator
     private static IObject EvalMinusPrefixOperatorExpression(IObject right)
     {
         if (right.Type() != ObjectType.Integer)
-            return NullObj;
+            return new Error($"unknown operator -{right.Type()}");
         var value = (right as Integer).Value;
         return new Integer() { Value = -value };
     }
@@ -75,13 +103,14 @@ public class Evaluator
     {
         if (left is Integer && right is Integer)
             return EvalIntegerInfixExpression(opt, left, right);
-        switch (opt)
-        {
-            case "==": return NativeBoolToBooleanObject(left == right);
-            case "!=": return NativeBoolToBooleanObject(left != right);
-        }
+        if (opt == "==")
+            return NativeBoolToBooleanObject(left == right);
+        if (opt == "!=")
+            return NativeBoolToBooleanObject(left != right);
+        if (left.Type() != right.Type())
+            return new Error($"type mismatch {left.Type()} {opt} {right.Type()}");
 
-        return NullObj;
+        return new Error($"unknown operator {left.Type()} {opt} {right.Type()}");
     }
 
     private static IObject EvalIntegerInfixExpression(string opt, IObject left, IObject right)
@@ -98,7 +127,25 @@ public class Evaluator
             case ">": return NativeBoolToBooleanObject(leftVal > rightVal);
             case "==": return NativeBoolToBooleanObject(leftVal == rightVal);
             case "!=": return NativeBoolToBooleanObject(leftVal != rightVal);
-            default: return NullObj;
+            default: return new Error($"unknown operator {left.Type()} {opt} {right.Type()}");
         }
+    }
+
+    private static IObject EvalIfExpression(IfExpression ife)
+    {
+        var condition = Eval(ife.Condition);
+        if (IsTruthy(condition))
+        {
+            return Eval(ife.Then);
+        }
+
+        return ife.Else != null ? Eval(ife.Else) : NullObj;
+    }
+
+    private static bool IsTruthy(IObject obj)
+    {
+        if (obj == NullObj || obj == FalseObj)
+            return false;
+        return true;
     }
 }

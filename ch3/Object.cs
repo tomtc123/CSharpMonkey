@@ -35,3 +35,22 @@ public class Null : IObject
     public ObjectType Type() => ObjectType.Null;
     public string Inspect() => "null";
 }
+
+public class ReturnValue : IObject
+{
+    public IObject Value { get; set; }
+    public ObjectType Type() => ObjectType.ReturnValue;
+    public string Inspect() => Value.Inspect();
+}
+
+public class Error : IObject
+{
+    public string Message { get; set; }
+    public ObjectType Type() => ObjectType.Error;
+    public string Inspect() => $"ERROR: {Message}";
+
+    public Error(string message)
+    {
+        Message = message;
+    }
+}
