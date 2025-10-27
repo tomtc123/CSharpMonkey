@@ -27,15 +27,19 @@ public class Evaluator
             case IfExpression ifExpr:
                 return EvalIfExpression(ifExpr, env);
             case ReturnStatement returnStmt:
-                var val = Eval(returnStmt.ReturnValue, env);
-                return new ReturnValue() { Value = val };
+                var retValue = Eval(returnStmt.ReturnValue, env);
+                return new ReturnValue() { Value = retValue };
             case LetStatement letStmt:
                 env.Set(letStmt.Name.Value, Eval(letStmt.Value, env));
                 break;
+            case AssignmentExpression assign:
+                var assignValue = Eval(assign.Value, env);
+                env.Set(assign.Name.Value, assignValue);
+                return assignValue;
             case Identifier ident:
                 return EvalIdentifier(ident, env);
             case FunctionLiteral func:
-                return new Function() { Parameters = func.Parameters, Body = func.Body };
+                return new Function() { Parameters = func.Parameters, Body = func.Body, Env = env };
             case CallExpression callExpression:
                 var fn = Eval(callExpression.Function, env);
                 var fnArgs = EvalExpressions(callExpression.Arguments, env);
@@ -183,7 +187,7 @@ public class Evaluator
         {
             var evaluated = Eval(exp, env);
             if (IsError(evaluated))
-                return [evaluated];
+                return new List<IObject> { evaluated };
             result.Add(evaluated);//not Append, List.Append return new sequence in c#
         }
 

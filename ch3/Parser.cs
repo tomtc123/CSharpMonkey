@@ -5,6 +5,7 @@ public class Parser
     public enum Precedence
     {
         Lowest,
+        Assignment,
         Equals, // ==
         LessGreater, // > or <
         Sum, // +
@@ -15,6 +16,7 @@ public class Parser
 
     private readonly Dictionary<TokenType, Precedence> _precedences = new()
     {
+        { TokenType.Assign, Precedence.Assignment },
         { TokenType.Equal, Precedence.Equals },
         { TokenType.NotEqual, Precedence.Equals },
         { TokenType.Less, Precedence.LessGreater },
@@ -62,6 +64,7 @@ public class Parser
             { TokenType.Star, ParseInfixExpression },
             { TokenType.Equal, ParseInfixExpression },
             { TokenType.NotEqual, ParseInfixExpression },
+            { TokenType.Assign, ParseAssignExpression },
             { TokenType.Less, ParseInfixExpression },
             { TokenType.Greater, ParseInfixExpression },
             { TokenType.LeftParen, ParseCallExpression },
@@ -261,6 +264,25 @@ public class Parser
         var precedence = CurPrecedence();
         NextToken();
         exp.Right = ParseExpression(precedence);
+        return exp;
+    }
+
+    private IExpression ParseAssignExpression(IExpression left)
+    {
+        // assignment target must be identifier
+        if (left is not Identifier ident)
+        {
+            AppendError("invalid assignment target");
+            return null;
+        }
+
+        var exp = new AssignmentExpression() { Token = _curToken, Name = ident };
+        var precedence = CurPrecedence();
+        // move to expression on the right-hand side
+        NextToken();
+        // assignment should be right-associative: parse RHS with one lower precedence
+        var rhsPrecedence = (Precedence)((int)precedence - 1);
+        exp.Value = ParseExpression(rhsPrecedence);
         return exp;
     }
 

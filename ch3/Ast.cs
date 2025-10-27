@@ -273,3 +273,20 @@ public class CallExpression : IExpression
         return sb.ToString();
     }
 }
+
+public class AssignmentExpression : IExpression
+{
+    public Token? Token { get; set; }
+    public Identifier Name { get; set; }
+    public IExpression Value { get; set; }
+
+    public string TokenLiteral()
+    {
+        return Token == null ? string.Empty : Token.Literal;
+    }
+
+    public override string ToString()
+    {
+        return $"({Name} = {Value})";
+    }
+}
