@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Monkey;
 
 public enum ObjectType
@@ -52,5 +54,23 @@ public class Error : IObject
     public Error(string message)
     {
         Message = message;
+    }
+}
+
+public class Function : IObject
+{
+    public List<Identifier> Parameters { get; set; } = new();
+    public BlockStatement Body { get; set; }
+    public Environment Env { get; set; }
+    public ObjectType Type() => ObjectType.Function;
+
+    public string Inspect()
+    {
+        var sb = new StringBuilder();
+        sb.Append($"fn({string.Join(", ", Parameters)})");
+        sb.AppendLine("{");
+        sb.Append(Body);
+        sb.Append("\n}");
+        return sb.ToString();
     }
 }

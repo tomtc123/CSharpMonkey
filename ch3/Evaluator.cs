@@ -34,6 +34,12 @@ public class Evaluator
                 break;
             case Identifier ident:
                 return EvalIdentifier(ident, env);
+            case FunctionLiteral func:
+                return new Function() { Parameters = func.Parameters, Body = func.Body };
+            case CallExpression callExpression:
+                var fn = Eval(callExpression.Function, env);
+                var fnArgs = EvalExpressions(callExpression.Arguments, env);
+                return ApplyFunction(fn, fnArgs);
         }
 
         return null;
@@ -57,6 +63,11 @@ public class Evaluator
         }
 
         return result;
+    }
+
+    private static bool IsError(IObject obj)
+    {
+        return obj != null && obj.Type() == ObjectType.Error;
     }
 
     private static IObject EvalBlockStatement(BlockStatement block, Environment env)
@@ -163,5 +174,50 @@ public class Evaluator
         }
 
         return val;
+    }
+
+    private static List<IObject> EvalExpressions(List<IExpression> exps, Environment env)
+    {
+        var result = new List<IObject>();
+        foreach (var exp in exps)
+        {
+            var evaluated = Eval(exp, env);
+            if (IsError(evaluated))
+                return [evaluated];
+            result.Add(evaluated);//not Append, List.Append return new sequence in c#
+        }
+
+        return result;
+    }
+
+    private static Environment ExtendFunctionEnv(Function fn, List<IObject> args)
+    {
+        var env = Environment.NewEnclosedEnvironment(fn.Env);
+        var fnArgs = fn.Parameters;
+        for (var i = 0; i < fnArgs.Count; i++)
+        {
+            env.Set(fnArgs[i].Value, args[i]);
+        }
+
+        return env;
+    }
+
+    private static IObject UnwrapReturnValue(IObject obj)
+    {
+        if (obj is ReturnValue ret)
+        {
+            return ret.Value;
+        }
+
+        return obj;
+    }
+
+    private static IObject ApplyFunction(IObject fn, List<IObject> args)
+    {
+        if (fn is not Function function)
+            return new Error($"not a function: {fn.Type()}");
+        var extendedEnv = ExtendFunctionEnv(function, args);
+        var evaluated = Eval(function.Body, extendedEnv);
+        return UnwrapReturnValue(evaluated);
     }
 }
