@@ -1,36 +1,65 @@
-# 环境
-1. 安装.NET SDK 8.0.+
-以管理员权限运行PowerShell,执行代码
-```
+# Monkey 编程语言解释器
+
+这是一个使用 C# 实现的 Monkey 编程语言解释器项目。Monkey 是一门教学用编程语言，该项目按照《用 C# 编写解释器》教程逐步实现。
+
+## 项目特性
+
+- **词法分析器**：将输入的字符序列转换为标记（Token）
+- **解析器**：将标记转换为抽象语法树（AST）
+- **求值器**：执行 AST 并返回结果
+- **交互式 REPL**：支持实时输入和输出的命令行界面
+
+## 目录结构
+
+- `ch1/` - 基础词法分析器实现
+- `ch2/` - 添加解析器和抽象语法树
+- `ch3/` - 实现求值器和变量管理
+- `ch4/` - 支持字符串、数组、哈希表等复杂数据类型
+- `*.Tests/` - 单元测试项目
+
+## 快速开始
+
+### 环境要求
+
+- .NET SDK 8.0 或更高版本
+
+### 安装依赖
+
+以管理员权限运行 PowerShell，执行：
+
+```powershell
 ./sdk-install.ps1
 ```
-2. 用Visual Studio 2022/Rider打开Monkey.sln
 
-# Chapter 1
-chapter 1 test output:
+### 构建项目
+
+使用 Visual Studio 2022 或 Rider 打开 `Monkey.sln` 解决方案文件
+
+### 运行解释器
+
+在命令行中执行：
+
 ```shell
-Hello mrnugget! This is the Monkey programming language!
-Fell free to type in commands
-
-<< let add = fn(x+y){return x+y;}  
-Token(Let, 'let', 1:1)
-Token(Identifier, 'add', 1:5)
-Token(Assign, '=', 1:9)
-Token(Function, 'fn', 1:11)
-Token(LeftParen, '(', 1:13)
-Token(Identifier, 'x', 1:14)
-Token(Plus, '+', 1:15)
-Token(Identifier, 'y', 1:16)
-Token(RightParen, ')', 1:17)
-Token(LeftBrace, '{', 1:18)
-Token(Return, 'return', 1:19)
-Token(Identifier, 'x', 1:26)
-Token(Plus, '+', 1:27)
-Token(Identifier, 'y', 1:28)
-Token(Semicolon, ';', 1:29)
-Token(RightBrace, '}', 1:30)
-Token(Eof, '', 1:31)
-<<
-
-
+dotnet run --project Monkey.csproj
 ```
+
+## 使用示例
+
+```monkey
+let add = fn(x + y) {
+    return x + y;
+};
+
+add(2, 3);  // 返回 5
+```
+
+## 贡献指南
+
+欢迎提交 Issue 和 Pull Request！请遵循以下规范：
+- 保持代码风格一致
+- 添加必要的单元测试
+- 提交清晰的提交信息
+
+## 许可证
+
+本项目采用 MIT 许可证。详情请查看 LICENSE 文件
