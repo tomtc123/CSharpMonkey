@@ -6,10 +6,15 @@ public enum ObjectType
 {
     Null,
     Error,
+
     Integer,
     Boolean,
+    String,
+
     ReturnValue,
+
     Function,
+    Builtin
 }
 
 public interface IObject
@@ -72,5 +77,25 @@ public class Function : IObject
         sb.Append(Body);
         sb.Append("\n}");
         return sb.ToString();
+    }
+}
+
+public class String : IObject
+{
+    public string Value { get; set; }
+    public ObjectType Type() => ObjectType.String;
+    public string Inspect() => Value;
+}
+
+public class Builtin : IObject
+{
+    public delegate IObject BuiltinFunction(params IObject[] args);
+
+    public BuiltinFunction Fn { get; set; }
+    public ObjectType Type() => ObjectType.Builtin;
+
+    public string Inspect()
+    {
+        return "builtin";
     }
 }

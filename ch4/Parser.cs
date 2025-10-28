@@ -54,6 +54,7 @@ public class Parser
             { TokenType.LeftParen, ParseGroupedExpression },
             { TokenType.If, ParseIfExpression },
             { TokenType.Function, ParseFunctionLiteral },
+            { TokenType.String, ParseStringLiteral },
         };
 
         _infixParseFns = new()
@@ -238,6 +239,11 @@ public class Parser
 
         lit.Value = l;
         return lit;
+    }
+
+    private IExpression ParseStringLiteral()
+    {
+        return new StringLiteral() { Token = _curToken, Value = _curToken.Literal };
     }
 
     private BooleanLiteral ParseBooleanLiteral()

@@ -290,3 +290,19 @@ public class AssignmentExpression : IExpression
         return $"({Name} = {Value})";
     }
 }
+
+public class StringLiteral : IExpression
+{
+    public Token? Token { get; set; }
+    public string Value { get; set; }
+
+    public string TokenLiteral()
+    {
+        return Token == null ? string.Empty : Token.Literal;
+    }
+
+    public override string ToString()
+    {
+        return TokenLiteral();
+    }
+}

@@ -1,6 +1,4 @@
-﻿using Monkey;
-
-namespace ch2.Tests;
+﻿namespace Monkey;
 
 [TestClass]
 public class ParserTests

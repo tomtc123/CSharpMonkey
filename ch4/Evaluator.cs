@@ -38,6 +38,8 @@ public class Evaluator
                 return assignValue;
             case Identifier ident:
                 return EvalIdentifier(ident, env);
+            case StringLiteral stringLiteral:
+                return new String() { Value = stringLiteral.Value };
             case FunctionLiteral func:
                 return new Function() { Parameters = func.Parameters, Body = func.Body, Env = env };
             case CallExpression callExpression:
@@ -123,6 +125,8 @@ public class Evaluator
     {
         if (left is Integer && right is Integer)
             return EvalIntegerInfixExpression(opt, left, right);
+        if (left is String && right is String)
+            return EvalStringInfixExpression(opt, left, right);
         if (opt == "==")
             return NativeBoolToBooleanObject(left == right);
         if (opt == "!=")
@@ -151,6 +155,18 @@ public class Evaluator
         }
     }
 
+    private static IObject EvalStringInfixExpression(string opt, IObject left, IObject right)
+    {
+        var leftVal = (left as String).Value;
+        var rightVal = (right as String).Value;
+        if (opt == "+")
+        {
+            return new String() { Value = leftVal + rightVal };
+        }
+
+        return new Error($"unknown operator {opt} {leftVal} {rightVal}");
+    }
+
     private static IObject EvalIfExpression(IfExpression ife, Environment env)
     {
         var condition = Eval(ife.Condition, env);
@@ -172,12 +188,12 @@ public class Evaluator
     private static IObject EvalIdentifier(Identifier node, Environment env)
     {
         var (val, ok) = env.Get(node.Value);
-        if (!ok)
-        {
-            return new Error($"identifier not found {node.Value}");
-        }
-
-        return val;
+        if (ok)
+            return val;
+        var (builtin, builtinOk) = Builtins.GetBuiltin(node.Value);
+        if (builtinOk)
+            return builtin;
+        return new Error($"identifier not found {node.Value}");
     }
 
     private static List<IObject> EvalExpressions(List<IExpression> exps, Environment env)
@@ -188,7 +204,7 @@ public class Evaluator
             var evaluated = Eval(exp, env);
             if (IsError(evaluated))
                 return new List<IObject> { evaluated };
-            result.Add(evaluated);//not Append, List.Append return new sequence in c#
+            result.Add(evaluated); //not Append, List.Append return new sequence in c#
         }
 
         return result;
@@ -218,10 +234,18 @@ public class Evaluator
 
     private static IObject ApplyFunction(IObject fn, List<IObject> args)
     {
-        if (fn is not Function function)
-            return new Error($"not a function: {fn.Type()}");
-        var extendedEnv = ExtendFunctionEnv(function, args);
-        var evaluated = Eval(function.Body, extendedEnv);
-        return UnwrapReturnValue(evaluated);
+        switch (fn)
+        {
+            case Function function:
+            {
+                var extendedEnv = ExtendFunctionEnv(function, args);
+                var evaluated = Eval(function.Body, extendedEnv);
+                return UnwrapReturnValue(evaluated);
+            }
+            case Builtin builtin:
+                return builtin.Fn(args.ToArray());
+            default:
+                return new Error($"not a function: {fn.Type()}");
+        }
     }
 }

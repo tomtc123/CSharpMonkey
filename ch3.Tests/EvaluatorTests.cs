@@ -1,7 +1,4 @@
-﻿using Monkey;
-using Environment = Monkey.Environment;
-
-namespace ch3.Tests;
+﻿namespace Monkey;
 
 [TestClass]
 public class EvaluatorTests

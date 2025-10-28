@@ -71,6 +71,8 @@ public class Lexer
                 return new Token(TokenType.RightBrace, "}", startLine, startColumn);
             case '\0':
                 return new Token(TokenType.Eof, "", startLine, startColumn);
+            case '"':
+                return ScanString(startLine, startColumn);
             default:
                 if (char.IsDigit(c))
                 {
@@ -154,5 +156,20 @@ public class Lexer
         var value = sb.ToString();
         var type = Token.LookupIdent(value);
         return new Token(type, value, line, column);
+    }
+
+    private Token ScanString(int line, int column)
+    {
+        var sb = new StringBuilder();
+        while (true)
+        {
+            if (IsAtEnd() || Peek() == '"')
+                break;
+            sb.Append(Advance());
+        }
+
+        if (Peek() == '"')
+            Advance();
+        return new Token(TokenType.String, sb.ToString(), line, column);
     }
 }
