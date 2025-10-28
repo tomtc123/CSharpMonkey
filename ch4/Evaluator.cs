@@ -1,0 +1,227 @@
+namespace Monkey;
+
+public class Evaluator
+{
+    private static readonly IObject NullObj = new Null();
+    private static readonly IObject FalseObj = new Boolean() { Value = false };
+    private static readonly IObject TrueObj = new Boolean() { Value = true };
+
+    public static IObject Eval(INode node, Environment env)
+    {
+        switch (node)
+        {
+            case Ast ast:
+                return EvalProgram(ast, env);
+            case BlockStatement block:
+                return EvalBlockStatement(block, env);
+            case ExpressionStatement expr:
+                return Eval(expr.Expression, env);
+            case IntegerLiteral integerLiteral:
+                return new Integer() { Value = integerLiteral.Value };
+            case BooleanLiteral booleanLiteral:
+                return NativeBoolToBooleanObject(booleanLiteral.Value);
+            case PrefixExpression prefix:
+                return EvalPrefixExpression(prefix.Operator, Eval(prefix.Right, env));
+            case InfixExpression infix:
+                return EvalInfixExpression(infix.Operator, Eval(infix.Left, env), Eval(infix.Right, env));
+            case IfExpression ifExpr:
+                return EvalIfExpression(ifExpr, env);
+            case ReturnStatement returnStmt:
+                var retValue = Eval(returnStmt.ReturnValue, env);
+                return new ReturnValue() { Value = retValue };
+            case LetStatement letStmt:
+                env.Set(letStmt.Name.Value, Eval(letStmt.Value, env));
+                break;
+            case AssignmentExpression assign:
+                var assignValue = Eval(assign.Value, env);
+                env.Set(assign.Name.Value, assignValue);
+                return assignValue;
+            case Identifier ident:
+                return EvalIdentifier(ident, env);
+            case FunctionLiteral func:
+                return new Function() { Parameters = func.Parameters, Body = func.Body, Env = env };
+            case CallExpression callExpression:
+                var fn = Eval(callExpression.Function, env);
+                var fnArgs = EvalExpressions(callExpression.Arguments, env);
+                return ApplyFunction(fn, fnArgs);
+        }
+
+        return null;
+    }
+
+    private static IObject NativeBoolToBooleanObject(bool input)
+    {
+        return input ? TrueObj : FalseObj;
+    }
+
+    private static IObject EvalProgram(Ast ast, Environment env)
+    {
+        IObject result = null;
+        foreach (var statement in ast.Statements)
+        {
+            result = Eval(statement, env);
+            if (result is ReturnValue ret)
+                return ret.Value;
+            if (result is Error error)
+                return error;
+        }
+
+        return result;
+    }
+
+    private static bool IsError(IObject obj)
+    {
+        return obj != null && obj.Type() == ObjectType.Error;
+    }
+
+    private static IObject EvalBlockStatement(BlockStatement block, Environment env)
+    {
+        IObject result = null;
+        foreach (var statement in block.Statements)
+        {
+            result = Eval(statement, env);
+            if (result != null)
+            {
+                var rt = result.Type();
+                if (rt == ObjectType.ReturnValue || rt == ObjectType.Error)
+                    return result; //not result.Value
+            }
+        }
+
+        return result;
+    }
+
+    private static IObject EvalPrefixExpression(string opt, IObject right)
+    {
+        switch (opt)
+        {
+            case "!":
+                return EvalBangOperatorExpression(right);
+            case "-":
+                return EvalMinusPrefixOperatorExpression(right);
+            default:
+                return new Error($"$unknown operator {opt} {right.Type()}");
+        }
+    }
+
+    private static IObject EvalBangOperatorExpression(IObject right)
+    {
+        if (right == FalseObj || right == NullObj)
+            return TrueObj;
+        return FalseObj;
+    }
+
+    private static IObject EvalMinusPrefixOperatorExpression(IObject right)
+    {
+        if (right.Type() != ObjectType.Integer)
+            return new Error($"unknown operator -{right.Type()}");
+        var value = (right as Integer).Value;
+        return new Integer() { Value = -value };
+    }
+
+    private static IObject EvalInfixExpression(string opt, IObject left, IObject right)
+    {
+        if (left is Integer && right is Integer)
+            return EvalIntegerInfixExpression(opt, left, right);
+        if (opt == "==")
+            return NativeBoolToBooleanObject(left == right);
+        if (opt == "!=")
+            return NativeBoolToBooleanObject(left != right);
+        if (left.Type() != right.Type())
+            return new Error($"type mismatch {left.Type()} {opt} {right.Type()}");
+
+        return new Error($"unknown operator {left.Type()} {opt} {right.Type()}");
+    }
+
+    private static IObject EvalIntegerInfixExpression(string opt, IObject left, IObject right)
+    {
+        var leftVal = (left as Integer).Value;
+        var rightVal = (right as Integer).Value;
+        switch (opt)
+        {
+            case "+": return new Integer() { Value = leftVal + rightVal };
+            case "-": return new Integer() { Value = leftVal - rightVal };
+            case "*": return new Integer() { Value = leftVal * rightVal };
+            case "/": return new Integer() { Value = leftVal / rightVal };
+            case "<": return NativeBoolToBooleanObject(leftVal < rightVal);
+            case ">": return NativeBoolToBooleanObject(leftVal > rightVal);
+            case "==": return NativeBoolToBooleanObject(leftVal == rightVal);
+            case "!=": return NativeBoolToBooleanObject(leftVal != rightVal);
+            default: return new Error($"unknown operator {left.Type()} {opt} {right.Type()}");
+        }
+    }
+
+    private static IObject EvalIfExpression(IfExpression ife, Environment env)
+    {
+        var condition = Eval(ife.Condition, env);
+        if (IsTruthy(condition))
+        {
+            return Eval(ife.Then, env);
+        }
+
+        return ife.Else != null ? Eval(ife.Else, env) : NullObj;
+    }
+
+    private static bool IsTruthy(IObject obj)
+    {
+        if (obj == NullObj || obj == FalseObj)
+            return false;
+        return true;
+    }
+
+    private static IObject EvalIdentifier(Identifier node, Environment env)
+    {
+        var (val, ok) = env.Get(node.Value);
+        if (!ok)
+        {
+            return new Error($"identifier not found {node.Value}");
+        }
+
+        return val;
+    }
+
+    private static List<IObject> EvalExpressions(List<IExpression> exps, Environment env)
+    {
+        var result = new List<IObject>();
+        foreach (var exp in exps)
+        {
+            var evaluated = Eval(exp, env);
+            if (IsError(evaluated))
+                return new List<IObject> { evaluated };
+            result.Add(evaluated);//not Append, List.Append return new sequence in c#
+        }
+
+        return result;
+    }
+
+    private static Environment ExtendFunctionEnv(Function fn, List<IObject> args)
+    {
+        var env = Environment.NewEnclosedEnvironment(fn.Env);
+        var fnArgs = fn.Parameters;
+        for (var i = 0; i < fnArgs.Count; i++)
+        {
+            env.Set(fnArgs[i].Value, args[i]);
+        }
+
+        return env;
+    }
+
+    private static IObject UnwrapReturnValue(IObject obj)
+    {
+        if (obj is ReturnValue ret)
+        {
+            return ret.Value;
+        }
+
+        return obj;
+    }
+
+    private static IObject ApplyFunction(IObject fn, List<IObject> args)
+    {
+        if (fn is not Function function)
+            return new Error($"not a function: {fn.Type()}");
+        var extendedEnv = ExtendFunctionEnv(function, args);
+        var evaluated = Eval(function.Body, extendedEnv);
+        return UnwrapReturnValue(evaluated);
+    }
+}

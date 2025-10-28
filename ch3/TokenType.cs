@@ -17,7 +17,7 @@ public enum TokenType
 
     Less, // <
     Greater, // >
-    Equal, // =
+    Equal, // ==
     NotEqual, // !=
 
     Comma, // ,
