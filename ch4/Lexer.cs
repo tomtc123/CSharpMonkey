@@ -69,6 +69,10 @@ public class Lexer
                 return new Token(TokenType.LeftBrace, "{", startLine, startColumn);
             case '}':
                 return new Token(TokenType.RightBrace, "}", startLine, startColumn);
+            case '[':
+                return new Token(TokenType.LeftBracket, "[", startLine, startColumn);
+            case ']':
+                return new Token(TokenType.RightBracket, "]", startLine, startColumn);
             case '\0':
                 return new Token(TokenType.Eof, "", startLine, startColumn);
             case '"':

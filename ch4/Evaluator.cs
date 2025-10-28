@@ -46,9 +46,49 @@ public class Evaluator
                 var fn = Eval(callExpression.Function, env);
                 var fnArgs = EvalExpressions(callExpression.Arguments, env);
                 return ApplyFunction(fn, fnArgs);
+            case ArrayLiteral arrayLiteral:
+                var elements = EvalExpressions(arrayLiteral.Elements, env);
+                if (elements.Count == 1 && IsError(elements[0]))
+                    return elements[0];
+                return new Array() { Elements = elements };
+            case IndexExpression indexExpression:
+                var indexLeft = Eval(indexExpression.Left, env);
+                if (IsError(indexLeft))
+                    return indexLeft;
+                var index = Eval(indexExpression.Index, env);
+                if (IsError(index))
+                    return index;
+                return EvalIndexExpression(indexLeft, index);
         }
 
         return null;
+    }
+
+    private static IObject EvalIndexExpression(IObject left, IObject index)
+    {
+        if (left.Type() == ObjectType.Array && index.Type() == ObjectType.Integer)
+            return EvalArrayIndexExpression(left, index);
+        return new Error("Index expression not supported");
+    }
+
+    private static IObject EvalArrayIndexExpression(IObject array, IObject index)
+    {
+        if (array is not Array arrayObj)
+        {
+            return NullObj;
+        }
+
+        var idx = ((Integer)index).Value;
+        var count = arrayObj.Elements.Count;
+        if (idx < 0)
+            idx = count + idx;
+
+        if (idx < 0 || idx >= count)
+        {
+            return NullObj;
+        }
+
+        return arrayObj.Elements[(int)idx];
     }
 
     private static IObject NativeBoolToBooleanObject(bool input)

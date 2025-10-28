@@ -12,6 +12,7 @@ public class Parser
         Product, // *
         Prefix, // -X or !X
         Call, // myFunction(X)
+        Index, //array[index]
     }
 
     private readonly Dictionary<TokenType, Precedence> _precedences = new()
@@ -26,6 +27,7 @@ public class Parser
         { TokenType.Slash, Precedence.Product },
         { TokenType.Star, Precedence.Product },
         { TokenType.LeftParen, Precedence.Call },
+        { TokenType.LeftBracket, Precedence.Index },
     };
 
     private delegate IExpression PrefixParseFn();
@@ -55,6 +57,7 @@ public class Parser
             { TokenType.If, ParseIfExpression },
             { TokenType.Function, ParseFunctionLiteral },
             { TokenType.String, ParseStringLiteral },
+            { TokenType.LeftBracket, ParseArrayLiteral },
         };
 
         _infixParseFns = new()
@@ -69,6 +72,7 @@ public class Parser
             { TokenType.Less, ParseInfixExpression },
             { TokenType.Greater, ParseInfixExpression },
             { TokenType.LeftParen, ParseCallExpression },
+            { TokenType.LeftBracket, ParseIndexExpression },
         };
 
         // Read two tokens, so curToken and peekToken are both set
@@ -379,10 +383,24 @@ public class Parser
         return lit;
     }
 
-    private List<IExpression> ParseCallArguments()
+    private IExpression ParseCallExpression(IExpression function)
+    {
+        var exp = new CallExpression() { Token = _curToken, Function = function };
+        exp.Arguments = ParseExpressionList(TokenType.RightParen);
+        return exp;
+    }
+
+    private IExpression ParseArrayLiteral()
+    {
+        var array = new ArrayLiteral() { Token = _curToken };
+        array.Elements = ParseExpressionList(TokenType.RightBracket);
+        return array;
+    }
+
+    private List<IExpression> ParseExpressionList(TokenType end)
     {
         var args = new List<IExpression>();
-        if (PeekTokenIs(TokenType.RightParen))
+        if (PeekTokenIs(end))
         {
             NextToken();
             return args;
@@ -393,19 +411,27 @@ public class Parser
         while (PeekTokenIs(TokenType.Comma))
         {
             NextToken();
+            if (PeekTokenIs(end))
+            {
+                //allowing semicolon termination
+                break;
+            }
             NextToken();
             args.Add(ParseExpression(Precedence.Lowest));
         }
 
-        if (!ExpectPeek(TokenType.RightParen))
+        if (!ExpectPeek(end))
             return null;
         return args;
     }
 
-    private IExpression ParseCallExpression(IExpression function)
+    private IExpression ParseIndexExpression(IExpression left)
     {
-        var exp = new CallExpression() { Token = _curToken, Function = function };
-        exp.Arguments = ParseCallArguments();
+        var exp = new IndexExpression() { Token = _curToken, Left = left };
+        NextToken();
+        exp.Index = ParseExpression(Precedence.Lowest);
+        if (!ExpectPeek(TokenType.RightBracket))
+            return null;
         return exp;
     }
 }

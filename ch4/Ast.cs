@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Linq.Expressions;
+using System.Text;
 
 namespace Monkey;
 
@@ -304,5 +305,40 @@ public class StringLiteral : IExpression
     public override string ToString()
     {
         return TokenLiteral();
+    }
+}
+
+public class ArrayLiteral : IExpression
+{
+    public Token? Token { get; set; }
+    public List<IExpression> Elements { get; set; } = new();
+
+    public string TokenLiteral()
+    {
+        return Token == null ? string.Empty : Token.Literal;
+    }
+
+    public override string ToString()
+    {
+        var sb = new StringBuilder();
+        sb.Append($"[{string.Join(", ", Elements)}]");
+        return sb.ToString();
+    }
+}
+
+public class IndexExpression : IExpression
+{
+    public Token? Token { get; set; }
+    public IExpression Left { get; set; }
+    public IExpression Index { get; set; }
+    
+    public string TokenLiteral()
+    {
+        return Token == null ? string.Empty : Token.Literal; 
+    }
+
+    public override string ToString()
+    {
+        return $"({Left}[{Index}])";
     }
 }

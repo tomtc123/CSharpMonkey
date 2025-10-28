@@ -28,6 +28,8 @@ public enum TokenType
     RightParen, // )
     LeftBrace, // {
     RightBrace, // }
+    LeftBracket, // [
+    RightBracket, // ]
 
     Function, // fn
     Let, // let

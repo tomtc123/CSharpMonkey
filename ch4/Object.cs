@@ -14,7 +14,9 @@ public enum ObjectType
     ReturnValue,
 
     Function,
-    Builtin
+    Builtin,
+
+    Array,
 }
 
 public interface IObject
@@ -97,5 +99,16 @@ public class Builtin : IObject
     public string Inspect()
     {
         return "builtin";
+    }
+}
+
+public class Array : IObject
+{
+    public ObjectType Type() => ObjectType.Array;
+    public List<IObject> Elements { get; set; } = new();
+
+    public string Inspect()
+    {
+        return $"[{string.Join(",", Elements)}]";
     }
 }
