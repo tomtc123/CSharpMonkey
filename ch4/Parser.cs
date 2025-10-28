@@ -58,6 +58,7 @@ public class Parser
             { TokenType.Function, ParseFunctionLiteral },
             { TokenType.String, ParseStringLiteral },
             { TokenType.LeftBracket, ParseArrayLiteral },
+            { TokenType.LeftBrace, ParseHashLiteral },
         };
 
         _infixParseFns = new()
@@ -416,6 +417,7 @@ public class Parser
                 //allowing semicolon termination
                 break;
             }
+
             NextToken();
             args.Add(ParseExpression(Precedence.Lowest));
         }
@@ -433,5 +435,27 @@ public class Parser
         if (!ExpectPeek(TokenType.RightBracket))
             return null;
         return exp;
+    }
+
+    private IExpression ParseHashLiteral()
+    {
+        var hash = new HashLiteral() { Token = _curToken };
+        while (!PeekTokenIs(TokenType.RightBrace))
+        {
+            NextToken();
+            var key = ParseExpression(Precedence.Lowest);
+            if (!ExpectPeek(TokenType.Colon))
+                return null;
+            NextToken();
+            var value = ParseExpression(Precedence.Lowest);
+            hash.Pairs[key] = value;
+            if (!PeekTokenIs(TokenType.RightBrace) && !ExpectPeek(TokenType.Comma))
+                return null;
+        }
+
+        if (!ExpectPeek(TokenType.RightBrace))
+            return null;
+
+        return hash;
     }
 }

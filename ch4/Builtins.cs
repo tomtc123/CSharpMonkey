@@ -4,8 +4,9 @@ public static class Builtins
 {
     private static Dictionary<string, Builtin> _builtins = new()
     {
-        { "len", new Builtin() { Fn = Length } },
-        { "type", new Builtin() { Fn = TypeOf } },
+        { "len", new Builtin(Length) },
+        { "type", new Builtin(TypeOf) },
+        { "print", new Builtin(Print) },
     };
 
     private static IObject Length(params IObject[] args)
@@ -32,6 +33,16 @@ public static class Builtins
         if (args[0] == null)
             return new String() { Value = "unknown type" };
         return new String() { Value = args[0].GetType().ToString() };
+    }
+
+    private static IObject Print(params IObject[] args)
+    {
+        foreach (var arg in args)
+        {
+            Console.WriteLine(arg.Inspect());
+        }
+
+        return null;
     }
 
     public static (Builtin, bool) GetBuiltin(string name)

@@ -61,6 +61,8 @@ public class Lexer
                 return new Token(TokenType.Comma, ",", startLine, startColumn);
             case ';':
                 return new Token(TokenType.Semicolon, ";", startLine, startColumn);
+            case ':':
+                return new Token(TokenType.Colon, ":", startLine, startColumn);
             case '(':
                 return new Token(TokenType.LeftParen, "(", startLine, startColumn);
             case ')':

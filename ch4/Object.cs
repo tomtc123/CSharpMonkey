@@ -75,9 +75,9 @@ public class Function : IObject
     {
         var sb = new StringBuilder();
         sb.Append($"fn({string.Join(", ", Parameters)})");
-        sb.AppendLine("{");
+        sb.Append("{");
         sb.Append(Body);
-        sb.Append("\n}");
+        sb.Append("}");
         return sb.ToString();
     }
 }
@@ -96,6 +96,11 @@ public class Builtin : IObject
     public BuiltinFunction Fn { get; set; }
     public ObjectType Type() => ObjectType.Builtin;
 
+    public Builtin(BuiltinFunction fn)
+    {
+        Fn = fn;
+    }
+
     public string Inspect()
     {
         return "builtin";
@@ -109,6 +114,9 @@ public class Array : IObject
 
     public string Inspect()
     {
-        return $"[{string.Join(",", Elements)}]";
+        var elements = new List<string>();
+        foreach (var e in Elements)
+            elements.Add(e.Inspect());
+        return $"[{string.Join(",", elements)}]";
     }
 }

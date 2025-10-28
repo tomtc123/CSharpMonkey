@@ -262,6 +262,7 @@ public class CallExpression : IExpression
     public Token? Token { get; set; }
     public IExpression Function { get; set; }
     public List<IExpression> Arguments { get; set; } = new();
+
     public string TokenLiteral()
     {
         return Token == null ? string.Empty : Token.Literal;
@@ -331,14 +332,40 @@ public class IndexExpression : IExpression
     public Token? Token { get; set; }
     public IExpression Left { get; set; }
     public IExpression Index { get; set; }
-    
+
     public string TokenLiteral()
     {
-        return Token == null ? string.Empty : Token.Literal; 
+        return Token == null ? string.Empty : Token.Literal;
     }
 
     public override string ToString()
     {
         return $"({Left}[{Index}])";
+    }
+}
+
+public class HashLiteral : IExpression
+{
+    public Token? Token { get; set; }
+    public Dictionary<IExpression, IExpression> Pairs { get; set; } = new();
+
+    public string TokenLiteral()
+    {
+        return Token == null ? string.Empty : Token.Literal;
+    }
+
+    public override string ToString()
+    {
+        var sb = new StringBuilder();
+        foreach (var item in Pairs)
+        {
+            sb.Append($"{item.Key}:{item.Value}");
+        }
+
+        var result = new StringBuilder();
+        result.Append('{');
+        result.Append(string.Join(",", sb));
+        result.Append('}');
+        return result.ToString();
     }
 }

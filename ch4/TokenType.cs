@@ -23,6 +23,7 @@ public enum TokenType
 
     Comma, // ,
     Semicolon, // ;
+    Colon,// :
 
     LeftParen, // (
     RightParen, // )
