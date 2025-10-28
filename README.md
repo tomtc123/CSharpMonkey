@@ -1,6 +1,6 @@
 # Monkey 编程语言解释器
 
-这是一个使用 C# 实现的 Monkey 编程语言解释器项目。Monkey 是一门教学用编程语言，该项目按照《用 C# 编写解释器》教程逐步实现。
+这是一个使用 C# 实现的 Monkey 编程语言解释器项目。Monkey 是一门教学用编程语言，该项目按照《用Go语言自制解释器》教程逐步实现。
 
 ## 项目特性
 
@@ -35,14 +35,6 @@
 
 使用 Visual Studio 2022 或 Rider 打开 `Monkey.sln` 解决方案文件
 
-### 运行解释器
-
-在命令行中执行：
-
-```shell
-dotnet run --project Monkey.csproj
-```
-
 ## 使用示例
 
 ```monkey
@@ -52,14 +44,3 @@ let add = fn(x + y) {
 
 add(2, 3);  // 返回 5
 ```
-
-## 贡献指南
-
-欢迎提交 Issue 和 Pull Request！请遵循以下规范：
-- 保持代码风格一致
-- 添加必要的单元测试
-- 提交清晰的提交信息
-
-## 许可证
-
-本项目采用 MIT 许可证。详情请查看 LICENSE 文件
