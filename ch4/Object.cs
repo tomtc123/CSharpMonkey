@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Text;
 
 namespace Monkey;
@@ -17,6 +18,7 @@ public enum ObjectType
     Builtin,
 
     Array,
+    Hash,
 }
 
 public interface IObject
@@ -25,18 +27,33 @@ public interface IObject
     string Inspect();
 }
 
-public class Integer : IObject
+public interface IHashable
+{
+    int HashKey();
+}
+
+public class Integer : IObject, IHashable
 {
     public long Value { get; set; }
     public ObjectType Type() => ObjectType.Integer;
     public string Inspect() => Value.ToString();
+
+    public int HashKey()
+    {
+        return Value.GetHashCode();
+    }
 }
 
-public class Boolean : IObject
+public class Boolean : IObject, IHashable
 {
     public bool Value { get; set; }
     public ObjectType Type() => ObjectType.Boolean;
     public string Inspect() => Value.ToString();
+
+    public int HashKey()
+    {
+        return Value.GetHashCode();
+    }
 }
 
 public class Null : IObject
@@ -82,11 +99,17 @@ public class Function : IObject
     }
 }
 
-public class String : IObject
+public class String : IObject, IHashable
 {
     public string Value { get; set; }
     public ObjectType Type() => ObjectType.String;
-    public string Inspect() => Value;
+
+    public string Inspect() => $"\"{Value}\"";
+
+    public int HashKey()
+    {
+        return Value.GetHashCode();
+    }
 }
 
 public class Builtin : IObject
@@ -118,5 +141,26 @@ public class Array : IObject
         foreach (var e in Elements)
             elements.Add(e.Inspect());
         return $"[{string.Join(",", elements)}]";
+    }
+}
+
+public class HashPair
+{
+    public IObject Key { get; set; }
+    public IObject Value { get; set; }
+}
+
+public class Hash : IObject
+{
+    public ObjectType Type() => ObjectType.Hash;
+
+    public Dictionary<int, HashPair> Pairs { get; set; } = new();
+
+    public string Inspect()
+    {
+        var pairs = new List<string>();
+        foreach (var (_, pair) in Pairs)
+            pairs.Add($"{pair.Key.Inspect()}:{pair.Value.Inspect()}");
+        return $"{{{string.Join(", ", pairs)}}}";
     }
 }

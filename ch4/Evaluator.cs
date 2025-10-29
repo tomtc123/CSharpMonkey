@@ -59,16 +59,54 @@ public class Evaluator
                 if (IsError(index))
                     return index;
                 return EvalIndexExpression(indexLeft, index);
+            case HashLiteral hashLiteral:
+                return EvalHashLiteral(hashLiteral, env);
         }
 
         return null;
+    }
+
+    private static IObject EvalHashLiteral(HashLiteral hashLiteral, Environment env)
+    {
+        var hash = new Hash();
+        var pairs = hash.Pairs;
+        foreach (var item in hashLiteral.Pairs)
+        {
+            var key = Eval(item.Key, env);
+            if (IsError(key))
+                return key;
+            if (key is not IHashable hashable)
+                return new Error("unexpected hash key");
+            var value = Eval(item.Value, env);
+            if (IsError(value))
+                return value;
+            var hashed = hashable.HashKey();
+            pairs[hashed] = new HashPair() { Key = key, Value = value };
+        }
+
+        return hash;
     }
 
     private static IObject EvalIndexExpression(IObject left, IObject index)
     {
         if (left.Type() == ObjectType.Array && index.Type() == ObjectType.Integer)
             return EvalArrayIndexExpression(left, index);
+        if (left.Type() == ObjectType.Hash)
+            return EvalHashIndexExpression(left, index);
         return new Error("Index expression not supported");
+    }
+
+    private static IObject EvalHashIndexExpression(IObject left, IObject index)
+    {
+        var hashObj = left as Hash;
+        if (index is not IHashable hashable)
+            return new Error($"unusable as hash key:{index.Type()}");
+        if (hashObj != null && hashObj.Pairs.TryGetValue(hashable.HashKey(), out var pair))
+        {
+            return pair.Value;
+        }
+
+        return NullObj;
     }
 
     private static IObject EvalArrayIndexExpression(IObject array, IObject index)
